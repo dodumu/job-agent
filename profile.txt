@@ -1,2 +1,3 @@
 Junior backend developer.
 Skills: Go, SQL, SQLite, Python, Docker, Git, HTML, CSS, REST-style APIs.
+Projects: job-agent, a Python AI agent that uses LLM tool calling (built with AI assistance).

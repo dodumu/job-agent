@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -58,6 +59,22 @@ def run_tool(name, args, root=ROOT):
     return f"Error: unknown tool {name}."
 
 
+def send(request, attempts=4):
+    """Send a request, retrying temporary failures with exponential backoff."""
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:
+                return json.load(response)
+        except (TimeoutError, urllib.error.URLError) as error:
+            # HTTP errors have a code. Only busy or server errors are worth retrying.
+            code = getattr(error, "code", None)
+            if code not in (None, 429, 500, 502, 503, 504) or attempt == attempts - 1:
+                raise
+            wait = 2 ** (attempt + 1)  # 2, 4, 8 seconds
+            print(f"Model unavailable, retrying in {wait}s...")
+            time.sleep(wait)
+
+
 def call_model(messages):
     """Send the conversation to the model and return its reply."""
     body = {"model": MODEL, "tools": TOOLS, "messages": messages}
@@ -69,8 +86,7 @@ def call_model(messages):
             "authorization": f"Bearer {os.environ['AI_API_KEY']}",
         },
     )
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return json.load(response)["choices"][0]
+    return send(request)["choices"][0]
 
 
 def run_agent(task, model=call_model, root=ROOT):
@@ -101,3 +117,5 @@ if __name__ == "__main__":
         print(run_agent("Rank the job adverts for me and save the report."))
     except urllib.error.HTTPError as error:
         sys.exit(f"API error {error.code}: {error.read().decode()}")
+    except (TimeoutError, urllib.error.URLError) as error:
+        sys.exit(f"Could not reach the model: {error}. Try again later.")
