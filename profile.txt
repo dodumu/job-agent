@@ -1,0 +1,2 @@
+Junior backend developer.
+Skills: Go, SQL, SQLite, Python, Docker, Git, HTML, CSS, REST-style APIs.

@@ -1,0 +1,2 @@
+Example advert (made up). AI Engineering Intern.
+Needs: Python, REST APIs, databases, basic knowledge of LLMs and AI agents, Git.
